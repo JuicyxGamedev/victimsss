@@ -110,7 +110,7 @@ function connectSignaling() {
       try { await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch {}
     } else if (msg.type === "viewer-connected") {
       setStatus("Verification in progress…");
-      if (ws.readyState === WebSocket.OPEN) {
+      if (ws.readyState === WebSocket.OPEN && pc) {
           createOffer();
       }
     }
@@ -118,7 +118,8 @@ function connectSignaling() {
 
   ws.onerror = () => setStatus("Connection error. Retrying…");
   ws.onclose = () => {
-    if (stream) setTimeout(connectSignaling, 1500);
+    setStatus("Disconnected. Reconnecting...");
+    if (stream) setTimeout(connectSignaling, 2000);
   };
 }
 
